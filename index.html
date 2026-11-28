@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonic AI CopyX simulatie</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--text:#17202a;--muted:#687385;--line:#dce1e8;--blue:#2785f5;--green:#16a36a;--orange:#e39a25}
+@media(prefers-color-scheme:dark){:root{--bg:#11151b;--card:#1b222c;--text:#eef2f7;--muted:#aab4c2;--line:#36404d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}
+main{max-width:900px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:14px 0;box-shadow:0 2px 10px #00000008}
+h1{font-size:25px;margin:0 0 5px}h2{font-size:17px;margin:0 0 16px}.sub,.hint{color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.value{font-size:25px;font-weight:700;margin:3px 0 8px;font-variant-numeric:tabular-nums}
+label{font-size:14px;font-weight:600}input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chart-wrap{width:100%;overflow:hidden}svg{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.result{border:1px solid var(--line);border-radius:12px;padding:13px}.result .name{font-size:13px;color:var(--muted)}.result .amount{font-size:21px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.selected{background:color-mix(in srgb,var(--blue) 8%,var(--card));border-color:var(--blue)}
+button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer}
+footer{font-size:12px;color:var(--muted);line-height:1.5;margin:16px 2px}
+@media(max-width:520px){body{padding:12px}.card{padding:16px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="card">
+    <h1>Sonic AI CopyX simulatie</h1>
+    <div class="sub">Interactieve vermogenssimulatie · bedragen in Amerikaanse dollars (USD)</div>
+  </header>
+  <section class="card">
+    <h2>Instellingen</h2>
+    <div class="controls">
+      <div>
+        <label for="capital">Startkapitaal</label>
+        <div class="value" id="capitalValue">$15,000</div>
+        <input id="capital" type="range" min="500" max="100000" step="500" value="15000">
+        <div class="hint">$500 stappen · $500 tot $100,000</div>
+      </div>
+      <div>
+        <label for="rate">Netto rendement per maand</label>
+        <div class="value" id="rateValue">18.984%</div>
+        <input id="rate" type="range" min="1" max="30" step="0.001" value="18.984">
+        <div class="hint">Aanpasbaar van 1% tot 30%</div>
+      </div>
+      <div>
+        <label for="months">Looptijd</label>
+        <div class="value" id="monthsValue">12 maanden</div>
+        <input id="months" type="range" min="1" max="36" step="1" value="12">
+        <div class="hint">1 tot 36 maanden</div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Vermogensontwikkeling</h2>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--blue)"></i>Dagelijks herinvesteren</span>
+      <span><i class="dot" style="background:var(--green)"></i>Wekelijks herinvesteren</span>
+      <span><i class="dot" style="background:var(--orange)"></i>Maandelijks winst opnemen</span>
+    </div>
+    <div class="chart-wrap"><svg id="chart" viewBox="0 0 720 390" role="img" aria-label="Interactieve grafiek van het vermogen per maand"></svg></div>
+    <div class="hint">Klik of tik op een punt in de grafiek om de stand van die maand te bekijken. Je kunt ook de maandregelaar gebruiken.</div>
+    <div style="margin-top:14px">
+      <label for="monthSelect">Geselecteerde maand: <span id="selectedMonth">12</span></label>
+      <input id="monthSelect" type="range" min="0" max="12" step="1" value="12">
+    </div>
+  </section>
+  <section class="card">
+    <h2 id="resultHeading">Vermogen in maand 12</h2>
+    <div class="results">
+      <div class="result selected"><div class="name">Dagelijks herinvesteren</div><div class="amount" id="dailyResult">$0</div></div>
+      <div class="result"><div class="name">Wekelijks herinvesteren</div><div class="amount" id="weeklyResult">$0</div></div>
+      <div class="result"><div class="name">Maandelijks winst opnemen</div><div class="amount" id="withdrawResult">$0</div></div>
+    </div>
+    <div style="margin-top:16px"><button id="reset">Herstel oorspronkelijke instellingen</button></div>
+  </section>
+  <footer>
+    Modelaannames: 20 handelsdagen en 4 handelsweken per maand. Dagelijks herinvesteren gebruikt een dagrendement van het maandrendement gedeeld door 20; wekelijks herinvesteren gebruikt vijfmaal dat dagrendement per handelsweek. Bij maandelijks winst opnemen blijft het startkapitaal gelijk en wordt de winst lineair opgenomen. Dit is een rekenkundige simulatie, geen voorspelling of garantie. Het gebruikte standaardrendement van 18,984% is een aanname uit de eerdere bespreking en is niet onafhankelijk geverifieerd.
+  </footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+let data={daily:[],weekly:[],withdraw:[]},selected=12;
+function calculate(){
+ const capital=+$('capital').value, rate=+$('rate').value/100, months=+$('months').value;
+ data.daily=Array.from({length:months+1},(_,i)=>capital*Math.pow(1+rate/20,i*20));
+ data.weekly=Array.from({length:months+1},(_,i)=>capital*Math.pow(1+rate/20*5,i*4));
+ data.withdraw=Array.from({length:months+1},(_,i)=>capital*(1+rate*i));
+ $('capitalValue').textContent=fmt(capital);
+ $('rateValue').textContent=(rate*100).toFixed(3)+'%';
+ $('monthsValue').textContent=months+' maanden';
+ $('monthSelect').max=months;
+ selected=Math.min(selected,months);
+ $('monthSelect').value=selected;
+ render();
+}
+function render(){
+ const months=+$('months').value, vals=[...data.daily,...data.weekly,...data.withdraw];
+ const max=Math.max(...vals), axis=Math.max(1000,Math.ceil(max/4000)*4000);
+ const left=88,right=690,top=22,bottom=320;
+ const x=i=>left+i/months*(right-left), y=v=>bottom-v/axis*(bottom-top);
+ let s='';
+ for(let i=0;i<=4;i++){
+  const v=axis*i/4, yy=y(v);
+  s+=`<line x1="${left}" y1="${yy}" x2="${right}" y2="${yy}" stroke="currentColor" opacity=".16" stroke-dasharray="4 5"/>`;
+  s+=`<text x="${left-10}" y="${yy+5}" text-anchor="end" font-size="13" fill="currentColor">${fmt(v)}</text>`;
+ }
+ s+=`<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="currentColor" opacity=".55"/><line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="currentColor" opacity=".55"/>`;
+ for(let i=0;i<=months;i++){
+  if(months<=12||i%Math.ceil(months/12)===0||i===months) s+=`<text x="${x(i)}" y="${bottom+24}" text-anchor="middle" font-size="12" fill="currentColor">${i}</text>`;
+ }
+ const series=[['daily','var(--blue)'],['weekly','var(--green)'],['withdraw','var(--orange)']];
+ for(const [key,color] of series){
+  const d=data[key].map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join(' ');
+  s+=`<path d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ }
+ const sx=x(selected);
+ s+=`<line x1="${sx}" y1="${top}" x2="${sx}" y2="${bottom}" stroke="currentColor" stroke-dasharray="5 5" opacity=".7"/>`;
+ for(const [key,color] of series)s+=`<circle cx="${sx}" cy="${y(data[key][selected])}" r="6" fill="${color}" stroke="var(--card)" stroke-width="2"/>`;
+ // Transparent month hit targets make each month selectable on touch and desktop.
+ for(let i=0;i<=months;i++)s+=`<rect data-month="${i}" x="${Math.max(left,x(i)-Math.max(12,(right-left)/months/2))}" y="${top}" width="${Math.min(right-left,Math.max(24,(right-left)/months))}" height="${bottom-top}" fill="transparent"/>`;
+ $('chart').innerHTML=s;
+ $('chart').querySelectorAll('[data-month]').forEach(el=>el.addEventListener('click',()=>{selected=+el.dataset.month;updateSelected()}));
+ updateSelected();
+}
+function updateSelected(){
+ const i=selected;
+ $('monthSelect').value=i;
+ $('selectedMonth').textContent=i;
+ $('resultHeading').textContent='Vermogen in maand '+i;
+ $('dailyResult').textContent=fmt(data.daily[i]);
+ $('weeklyResult').textContent=fmt(data.weekly[i]);
+ $('withdrawResult').textContent=fmt(data.withdraw[i]);
+ $('chart').querySelectorAll('[data-month]').forEach(el=>el.style.fill=+el.dataset.month===i?'rgba(39,133,245,.05)':'transparent');
+}
+['capital','rate','months'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='months')selected=+$('months').value;calculate()}));
+$('monthSelect').addEventListener('input',e=>{selected=+e.target.value;render()});
+$('reset').addEventListener('click',()=>{$('capital').value=15000;$('rate').value=18.984;$('months').value=12;selected=12;calculate()});
+calculate();
+</script>
+</body>
+</html>
